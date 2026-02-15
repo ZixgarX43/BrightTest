@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรดรอสักครู่... | IMPACT STUIDO</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            background: var(--bg-color);
+        }
+
+        .loading-box {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="loading-box">
+        <div class="spinner"></div>
+        <h2>กำลังเชื่อมต่อ Discord...</h2>
+        <p id="status-text">กรุณารอสักครู่ ระบบกำลังดึงข้อมูลบัญชีของคุณ</p>
+    </div>
+
+    <script>
+        window.onload = async () => {
+            const fragment = new URLSearchParams(window.location.hash.slice(1));
+            const accessToken = fragment.get('access_token');
+            const statusText = document.getElementById('status-text');
+
+            if (!accessToken) {
+                statusText.textContent = 'เกิดข้อผิดพลาด: ไม่พบ Access Token กรุณาลองใหม่';
+                setTimeout(() => window.location.href = 'login.html', 2000);
+                return;
+            }
+
+            try {
+                // Fetch user info from Discord
+                const response = await fetch('https://discord.com/api/users/@me', {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to fetch user data');
+
+                const data = await response.json();
+                const discordId = data.id;
+                const discordUsername = `${data.username}#${data.discriminator !== '0' ? data.discriminator : ''}`;
+
+                const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+                const users = JSON.parse(localStorage.getItem('users')) || [];
+
+                if (currentUser) {
+                    // LINKING FLOW: User is already logged in, connect their Discord
+                    const userIndex = users.findIndex(u => u.username_account === currentUser.username_account);
+
+                    if (userIndex !== -1) {
+                        users[userIndex].discord_account = discordId; // discord_account is the ID
+                        users[userIndex].discord_name = discordUsername;
+                        localStorage.setItem('users', JSON.stringify(users));
+
+                        // Update session
+                        currentUser.discord_account = discordId;
+                        currentUser.discord_name = discordUsername;
+                        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+                        statusText.textContent = `เชื่อมต่อกับ ${discordUsername} สำเร็จ!`;
+                        setTimeout(() => window.location.href = 'index.html', 1500);
+                    }
+                } else {
+                    // LOGIN FLOW: User is not logged in, try to find by Discord Account ID
+                    const foundUser = users.find(u => u.discord_account === discordId);
+
+                    if (foundUser) {
+                        localStorage.setItem('currentUser', JSON.stringify(foundUser));
+                        statusText.textContent = `ยินดีต้อนรับกลับ ${foundUser.username_account}! กำลังพาเข้าสู่ระบบ...`;
+                        setTimeout(() => window.location.href = 'index.html', 1500);
+                    } else {
+                        statusText.textContent = 'ไม่พบบัญชีที่เชื่อมกับ Discord นี้ กรุณาสมัครสมาชิกก่อนครับ';
+                        setTimeout(() => window.location.href = 'register.html', 2500);
+                    }
+                }
+
+            } catch (err) {
+                console.error(err);
+                statusText.textContent = 'เกิดข้อผิดพลาดในการดึงข้อมูลจาก Discord';
+                setTimeout(() => window.location.href = 'index.html', 2000);
+            }
+        };
+    </script>
+</body>
+
+</html>

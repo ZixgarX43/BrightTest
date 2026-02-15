@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMPACT STUIDO | ข้อมูลส่วนตัว</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-wrapper">
+                <a href="index.html" class="logo" id="siteLogo">IMPACT <span class="dot">STUIDO</span></a>
+                <ul class="nav-menu">
+                    <li><a href="index.html" class="nav-link">หน้าหลัก</a></li>
+                    <li><a href="topup.html" class="nav-link">เติมเงิน</a></li>
+                    <li><a href="history.html" class="nav-link">ประวัติการซื้อ</a></li>
+                </ul>
+                <div class="nav-actions">
+                    <!-- Profile Widget will be injected here by script.js -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-header">
+        <div class="container">
+            <h1><i class="fas fa-user-circle"></i> ข้อมูลส่วนตัว</h1>
+            <p>จัดการข้อมูลบัญชีและการเชื่อมต่อของคุณ</p>
+        </div>
+    </div>
+
+    <div class="container page-content">
+        <div class="profile-container">
+            <div class="profile-card">
+                <div class="profile-header">
+                    <div class="profile-avatar-large" id="avatar-container">
+                        <i class="fas fa-user" id="default-avatar-icon"></i>
+                        <img id="profile-img-preview" src="" alt="Profile" style="display: none;">
+                        <div class="avatar-edit-overlay" onclick="triggerFileUpload()">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                    </div>
+                    <input type="file" id="avatar-upload" hidden accept="image/*">
+                    <div class="profile-main-info">
+                        <h2 id="prof-username">Username</h2>
+                        <span class="badge-role" id="prof-role">ลูกค้า</span>
+                    </div>
+                </div>
+
+                <div class="profile-details-grid">
+                    <div class="detail-item">
+                        <label><i class="fas fa-id-card"></i> รหัสสมาชิก</label>
+                        <span id="prof-id">0000</span>
+                    </div>
+                    <div class="detail-item">
+                        <label><i class="fas fa-envelope"></i> อีเมล</label>
+                        <span id="prof-email">example@mail.com</span>
+                    </div>
+                    <div class="detail-item">
+                        <label><i class="fas fa-wallet"></i> ยอดเงินคงเหลือ</label>
+                        <span class="balance-text">฿<span id="prof-balance">0.00</span></span>
+                    </div>
+                </div>
+
+                <div class="discord-connection-box">
+                    <h3><i class="fab fa-discord"></i> การเชื่อมต่อ Discord</h3>
+                    <div id="discord-status">
+                        <!-- Loaded by JS -->
+                        <p class="status-not-connected">ยังไม่ได้เชื่อมต่อกับ Discord</p>
+                        <button class="btn btn-discord" onclick="connectDiscord()">
+                            <i class="fab fa-discord"></i> เชื่อมต่อตอนนี้
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p id="footerCopyright">© 2026 IMPACT STUIDO. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="assets/js/script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = JSON.parse(localStorage.getItem('currentUser'));
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Populate Data
+            const profImg = document.getElementById('profile-img-preview');
+            const defaultIcon = document.getElementById('default-avatar-icon');
+
+            if (user.profile_image) {
+                profImg.src = user.profile_image;
+                profImg.style.display = 'block';
+                defaultIcon.style.display = 'none';
+            }
+
+            document.getElementById('prof-username').textContent = user.username_account;
+            document.getElementById('prof-id').textContent = user.id_account || '0001';
+            document.getElementById('prof-email').textContent = user.email_account || '-';
+            document.getElementById('prof-role').textContent = user.role_account || 'ลูกค้า';
+            document.getElementById('prof-balance').textContent = (user.points || 0).toFixed(2);
+
+            // Avatar Upload Logic
+            const fileInput = document.getElementById('avatar-upload');
+
+            window.triggerFileUpload = () => {
+                fileInput.click();
+            };
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    if (file.size > 1024 * 1024) { // 1MB Limit for LocalStorage
+                        alert('ไฟล์มีขนาดใหญ่เกินไป (จำกัด 1MB)');
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const base64Image = event.target.result;
+
+                        // Update UI
+                        profImg.src = base64Image;
+                        profImg.style.display = 'block';
+                        defaultIcon.style.display = 'none';
+
+                        // Save to localStorage
+                        let users = JSON.parse(localStorage.getItem('users')) || [];
+                        const userIndex = users.findIndex(u => u.username_account === user.username_account);
+
+                        if (userIndex !== -1) {
+                            users[userIndex].profile_image = base64Image;
+                            localStorage.setItem('users', JSON.stringify(users));
+
+                            // Update Current Session
+                            user.profile_image = base64Image;
+                            localStorage.setItem('currentUser', JSON.stringify(user));
+
+                            alert('อัปโหลดรูปโปรไฟล์สำเร็จ!');
+                            // Refresh page to update navbar etc.
+                            window.location.reload();
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Discord Status
+            const discordStatus = document.getElementById('discord-status');
+            if (user.discord_account) {
+                discordStatus.innerHTML = `
+                    <div class="connected-badge">
+                        <i class="fas fa-check-circle"></i> เชื่อมต่อแล้ว
+                    </div>
+                    <p class="discord-id-display">Account ID: <span>${user.discord_account}</span></p>
+                    ${user.discord_name ? `<p class="discord-name-display">${user.discord_name}</p>` : ''}
+                `;
+            }
+
+            window.connectDiscord = () => {
+                const discordUrl = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CONFIG.clientId}&redirect_uri=${encodeURIComponent(DISCORD_CONFIG.redirectUri)}&response_type=token&scope=${DISCORD_CONFIG.scope}`;
+                window.location.href = discordUrl;
+            };
+        });
+    </script>
+</body>
+
+</html>
